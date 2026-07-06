@@ -194,7 +194,7 @@ const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     <ScrollView contentContainerStyle={styles.scrollContainer}>
       <View style={styles.container}>
         <View style={styles.logoContainer}>
-          <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" />
+          <Image source={require('../../assets/splash-icon.png')} style={styles.logo} resizeMode="contain" />
         </View>
         <Surface style={styles.card}>
           <View style={styles.pickerContainer}>

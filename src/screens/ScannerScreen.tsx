@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
 import { Audio } from 'expo-av';
+import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Scanner'>;
@@ -13,6 +13,16 @@ const ScannerScreen: React.FC<Props> = ({ navigation, route }) => {
   const [permission, requestPermission] = useCameraPermissions();
   const [isScanning, setIsScanning] = useState(true);
   const [sound, setSound] = useState<Audio.Sound | null>(null);
+  const scanLock = useRef(false); // prevent duplicate scans on Android
+
+  // Reset scanner state every time the screen comes into focus
+  // This is critical for production builds — scanLock can persist across navigations
+  useFocusEffect(
+    useCallback(() => {
+      scanLock.current = false;
+      setIsScanning(true);
+    }, [])
+  );
 
   useEffect(() => {
     return () => {
@@ -23,11 +33,16 @@ const ScannerScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [sound]);
 
   const playBeepSound = async () => {
-    const { sound } = await Audio.Sound.createAsync(
-      require('../../assets/beep.mp3')
-    );
-    setSound(sound);
-    await sound.playAsync();
+    try {
+      const { sound: newSound } = await Audio.Sound.createAsync(
+        require('../../assets/beep.mp3')
+      );
+      setSound(newSound);
+      await newSound.playAsync();
+    } catch (e) {
+      // beep is non-critical, ignore errors
+      console.warn('Beep sound failed:', e);
+    }
   };
 
   if (!permission) {
@@ -50,11 +65,15 @@ const ScannerScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   const handleBarcodeScanned = async ({ data }: { data: string }) => {
+    // Guard against multiple rapid fires (common on Android production builds)
+    if (scanLock.current || !isScanning) return;
+    scanLock.current = true;
     setIsScanning(false);
-    await playBeepSound(); // Play the beep sound
+
+    await playBeepSound();
     const { returnScreen } = route.params;
     navigation.navigate({
-      name: returnScreen,
+      name: returnScreen as any,
       params: { scannedData: data },
       merge: true,
     });
@@ -70,7 +89,7 @@ const ScannerScreen: React.FC<Props> = ({ navigation, route }) => {
         style={styles.camera}
         facing={facing}
         barcodeScannerSettings={{
-          barcodeTypes: ['qr', 'ean13', 'code128'],
+          barcodeTypes: ['qr', 'ean13', 'code128', 'code39', 'pdf417', 'aztec', 'datamatrix'],
         }}
         onBarcodeScanned={isScanning ? handleBarcodeScanned : undefined}
       >

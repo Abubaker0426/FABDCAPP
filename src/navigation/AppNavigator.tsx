@@ -22,6 +22,17 @@ const LoadingIndicator = () => (
   </View>
 );
 
+// Deep link config — required so NavigationContainer can catch the xyza:// callback
+// even before the user is authenticated (production APK requirement)
+const linking = {
+  prefixes: ['xyza://'],
+  config: {
+    screens: {
+      Home: '',
+    },
+  },
+};
+
 const AppNavigator = () => {
   const { isAuthenticated, isLoading, login } = useAuth();
   const loginAttempted = useRef(false);
@@ -43,36 +54,33 @@ const AppNavigator = () => {
     }
   }, [isLoading, isAuthenticated]);
 
-  // Show spinner while checking stored credentials or while Auth0 WebView is in progress
-  if (isLoading || (!isAuthenticated && loginAttempted.current)) {
-    return <LoadingIndicator />;
-  }
+  const showLoading = isLoading || (!isAuthenticated && loginAttempted.current) || !isAuthenticated;
 
-  // Not yet authenticated (e.g. user cancelled) — keep showing spinner,
-  // the effect above will re-trigger on next render cycle
-  if (!isAuthenticated) {
-    return <LoadingIndicator />;
-  }
-
+  // NavigationContainer MUST always be mounted in production so the xyza:// deep link
+  // callback from Auth0 is intercepted correctly — even during the login flow.
   return (
-    <NavigationContainer fallback={<LoadingIndicator />}>
-      <Stack.Navigator
-        screenOptions={{
-          headerStyle: { backgroundColor: '#043887' },
-          headerTintColor: '#fff',
-          headerTitleAlign: 'center',
-        }}
-      >
-        <Stack.Screen name="Home" component={HomeScreen} />
-        <Stack.Screen name="InwardOutward" component={InwardOutwardScreen} />
-        <Stack.Screen name="Inward" component={InwardScreen} />
-        <Stack.Screen name="Outward" component={OutwardScreen} />
-        <Stack.Screen
-          name="Scanner"
-          component={ScannerScreen}
-          options={{ title: 'Scan Code' }}
-        />
-      </Stack.Navigator>
+    <NavigationContainer linking={linking} fallback={<LoadingIndicator />}>
+      {showLoading ? (
+        <LoadingIndicator />
+      ) : (
+        <Stack.Navigator
+          screenOptions={{
+            headerStyle: { backgroundColor: '#043887' },
+            headerTintColor: '#fff',
+            headerTitleAlign: 'center',
+          }}
+        >
+          <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen name="InwardOutward" component={InwardOutwardScreen} />
+          <Stack.Screen name="Inward" component={InwardScreen} />
+          <Stack.Screen name="Outward" component={OutwardScreen} />
+          <Stack.Screen
+            name="Scanner"
+            component={ScannerScreen}
+            options={{ title: 'Scan Code' }}
+          />
+        </Stack.Navigator>
+      )}
     </NavigationContainer>
   );
 };
