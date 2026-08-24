@@ -61,3 +61,22 @@ export interface LocationResponse {
   locations: string[];
   // other fields if they exist
 }
+
+
+
+// ------------
+ export interface DetailsPopupProps {
+  visible: boolean;
+  onDismiss: () => void;
+  onSubmit: (
+    name: string,
+    phoneNo: string,
+    tokenNumber: string,
+    email: string,
+    deviceId: string
+  ) => void;
+  dcNumber: string;
+  displayLocation: string;
+  email: string;
+  deviceId: string;
+}

@@ -1,25 +1,25 @@
 import axios from 'axios';
 import authService, { AUTH_CONFIG } from '../config/authConfig';
+import { Location } from '../types/types';
 
 // API endpoints using the auth servicem
-
-export const fetchLocations = async (): Promise<any[]> => {
+export const fetchLocations = async (  latitude: number,  longitude: number): Promise<Location[]> => {
   try {
-    const response = await authService.request<any[]>(
-      'GET',
-      '/service/locations'
+    const response = await authService.request<Location[]>(
+      'GET','/service/validate/locations',
+      { latitude,  longitude,}
     );
-    console.log('Fetched locations:', response);
+
+    console.log('[LocationDiagnostics] fetchLocations response data:', response);
     return response;
   } catch (error) {
-    console.error('Error fetching locations:', error);
+    console.error('Error fetching validated locations:', error);
     throw error;
   }
 };
 
 
-
-
+// ----------------------------------------------------------------------------------------------------------------------------------------------------
 export const postDcNumber = async (dcNumber: string, body: any) => {
   console.log("body", body);
   try {
@@ -34,11 +34,20 @@ export const postDcNumber = async (dcNumber: string, body: any) => {
   }
 };
 
-export const putDcNumber = async (dcNumber: string, body: any, location: string, inName: string, inMobile: string, inTokenNumber: string) => {
+export const putDcNumber = async (
+  dcNumber: string,
+  body: any,
+  inLocation: string,
+  inName: string,
+  inMobile: string,
+  inTokenNumber: string,
+  inDeviceId: string,
+  inEmail: string
+) => {
   try {
     return await authService.request(
       'PUT',
-      `/fabdc/sageDc/dcNumber/${encodeURIComponent(dcNumber)}/${encodeURIComponent(location)}/${encodeURIComponent(inName)}/${encodeURIComponent(inMobile)}/${encodeURIComponent(inTokenNumber)}`,
+      `/fabdc/sageDc/dcNumber/${encodeURIComponent(dcNumber)}/${encodeURIComponent(inLocation)}/${encodeURIComponent(inName)}/${encodeURIComponent(inMobile)}/${encodeURIComponent(inTokenNumber)}/${encodeURIComponent(inDeviceId)}/${encodeURIComponent(inEmail)}`,
       body
     );
   } catch (error: any) {

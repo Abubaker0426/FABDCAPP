@@ -100,3 +100,78 @@ const styles = StyleSheet.create({
 });
 
 export default AppNavigator;
+
+// ----------------------------------------------------------
+
+
+
+// import React, { useEffect } from 'react';
+// import { NavigationContainer } from '@react-navigation/native';
+// import { createNativeStackNavigator } from '@react-navigation/native-stack';
+// import { View, StyleSheet } from 'react-native';
+// import * as ScreenOrientation from 'expo-screen-orientation';
+// import HomeScreen from '../screens/HomeScreen';
+// import InwardOutwardScreen from '../screens/InwardOutwardScreen';
+// import InwardScreen from '../screens/InwardScreen';
+// import OutwardScreen from '../screens/OutwardScreen';
+// import ScannerScreen from '../screens/ScannerScreen';
+// import { RootStackParamList } from '../types/navigation';
+
+// export type { RootStackParamList };
+
+// const Stack = createNativeStackNavigator<RootStackParamList>();
+
+// // Deep link config (kept for future use)
+// const linking = {
+//   prefixes: ['xyza://'],
+//   config: {
+//     screens: {
+//       Home: '',
+//     },
+//   },
+// };
+
+// const AppNavigator = () => {
+//   useEffect(() => {
+//     ScreenOrientation.unlockAsync();
+//   }, []);
+
+//   // No authentication - directly show the app
+//   return (
+//     <NavigationContainer linking={linking}>
+//       <Stack.Navigator
+//         screenOptions={{
+//           headerStyle: { backgroundColor: '#043887' },
+//           headerTintColor: '#fff',
+//           headerTitleAlign: 'center',
+//         }}
+//       >
+//         <Stack.Screen name="Home" component={HomeScreen} />
+//         <Stack.Screen name="InwardOutward" component={InwardOutwardScreen} />
+//         <Stack.Screen name="Inward" component={InwardScreen} />
+//         <Stack.Screen name="Outward" component={OutwardScreen} />
+//         <Stack.Screen
+//           name="Scanner"
+//           component={ScannerScreen}
+//           options={{ title: 'Scan Code' }}
+//         />
+//       </Stack.Navigator>
+//     </NavigationContainer>
+//   );
+// };
+
+// const styles = StyleSheet.create({
+//   loadingContainer: {
+//     flex: 1,
+//     justifyContent: 'center',
+//     alignItems: 'center',
+//     backgroundColor: '#f5f5f5',
+//   },
+//   loadingText: {
+//     marginTop: 12,
+//     fontSize: 16,
+//     color: '#104087',
+//   },
+// });
+
+// export default AppNavigator;

@@ -24,7 +24,7 @@ class WebAuth0Service {
 
   constructor() {
     this.redirectUri = __DEV__
-      ? 'exp://192.168.5.58:8081/--/android/com.fabdc/callback'
+      ? 'exp://192.168.5.54:8081/--/android/com.fabdc/callback'
       : 'xyza://dev-q9u-izlr.auth0.com/android/com.fabdc/callback';
     console.log('Auth0 redirect URI:', this.redirectUri);
   }

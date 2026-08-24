@@ -1,62 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, ScrollView, Alert, Dimensions, View, Modal as RNModal } from 'react-native';
+import { StyleSheet, ScrollView, Alert, View } from 'react-native';
 import { Button, TextInput, Text, Surface, IconButton } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppContext } from '../context/AppContext';
 import { putDcNumber, fetchUserDetails } from '../api/apiService';
 import CustomDataTable from '../components/DataTable';
+import DetailsPopup from '../components/DetailsPopup';
+import { useAuth } from '../context/AuthContext';
+import { getDeviceId } from '../services/deviceService';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Inward'>;
 
-const DetailsPopup = ({ visible, onDismiss, onSubmit, dcNumber, displayLocation }: any) => {
-  const [name, setName] = useState('');
-  const [phoneNo, setPhoneNo] = useState('');
-  const [tokenNumber, setTokenNumber] = useState('');
-
-  useEffect(() => {
-    if (visible) {
-      setName('');
-      setPhoneNo('');
-      setTokenNumber('');
-    }
-  }, [visible]);
-
-  const handleSubmit = () => {
-    onSubmit(name, phoneNo, tokenNumber);
-  };
-
-  return (
-    <RNModal visible={visible} transparent={true} animationType="fade" onRequestClose={onDismiss}>
-      <View style={styles.modalOverlay}>
-        <Surface style={styles.modalCard}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Enter Details</Text>
-            <IconButton icon="close" size={24} onPress={onDismiss} style={styles.closeIcon} />
-          </View>
-          <ScrollView contentContainerStyle={styles.modalScrollContainer}>
-            <TextInput label="DC Number" value={dcNumber} editable={false} style={styles.modalInput} mode="outlined" disabled />
-            <TextInput label="Location" value={displayLocation} editable={false} style={styles.modalInput} mode="outlined" disabled />
-            <TextInput label="Name" value={name} onChangeText={setName} style={styles.modalInput} mode="outlined" />
-            <TextInput label="Phone Number" value={phoneNo} onChangeText={setPhoneNo} keyboardType="phone-pad" style={styles.modalInput} mode="outlined" />
-            <TextInput label="Token Number" value={tokenNumber} onChangeText={setTokenNumber} keyboardType="phone-pad" style={styles.modalInput} mode="outlined" />
-            <Button mode="contained" onPress={handleSubmit} style={styles.modalSubmitButton}>
-              Submit
-            </Button>
-          </ScrollView>
-        </Surface>
-      </View>
-    </RNModal>
-  );
-};
-
 const InwardScreen: React.FC<Props> = ({ route, navigation }) => {
   const { inwardTableData, setInwardTableData, selectedLocation } = useAppContext();
+  const { user } = useAuth();
   const { location, locationName } = route.params || {};
   const displayLocation = locationName || location || selectedLocation;
   const [dcNumber, setDcNumber] = useState('');
   const [showPopup, setShowPopup] = useState(false);
+  const [deviceId, setDeviceId] = useState('');
+
+  useEffect(() => {
+    getDeviceId().then(setDeviceId).catch(error => {
+      console.error('Failed to get device ID:', error);
+    });
+  }, []);
 
   useEffect(() => {
     ScreenOrientation.unlockAsync();
@@ -66,7 +36,7 @@ const InwardScreen: React.FC<Props> = ({ route, navigation }) => {
           icon="arrow-left"
           iconColor="#fff"
           size={24}
-          onPress={() => navigation.navigate('InwardOutward')}
+          onPress={() => navigation.navigate('InwardOutward', { location: displayLocation })}
         />
       ),
     });
@@ -84,7 +54,7 @@ const InwardScreen: React.FC<Props> = ({ route, navigation }) => {
     navigation.navigate('Scanner', { returnScreen: 'Inward' });
   };
 
-  const handlePopupSubmit = async (name: string, phoneNo: string, tokenNumber: string) => {
+  const handlePopupSubmit = async (name: string, phoneNo: string, tokenNumber: string, email: string, submittedDeviceId: string) => {
     if (!dcNumber || !name || !phoneNo || !tokenNumber || !displayLocation) {
       Alert.alert('Error', 'Please fill all the fields and ensure Location is selected.');
       return;
@@ -97,9 +67,20 @@ const InwardScreen: React.FC<Props> = ({ route, navigation }) => {
         inLocation: displayLocation,
         inTokenNumber: tokenNumber,
         inName: name,
+        inDeviceId: submittedDeviceId,
+        inEmail: email,
       };
 
-      await putDcNumber(dcNumber, body, displayLocation, name, phoneNo, tokenNumber);
+      await putDcNumber(
+        dcNumber,
+        body,
+        displayLocation,
+        name,
+        phoneNo,
+        tokenNumber,
+        submittedDeviceId,
+        email
+      );
       const userDetails = await fetchUserDetails(dcNumber) as any[];
 
       const isDcNumberExists = inwardTableData.some((item: any) => item.dcNumber === dcNumber);
@@ -142,6 +123,8 @@ const InwardScreen: React.FC<Props> = ({ route, navigation }) => {
         onSubmit={handlePopupSubmit} 
         dcNumber={dcNumber} 
         displayLocation={displayLocation} 
+        email={user?.email || ''}
+        deviceId={deviceId}
       />
     </ScrollView>
   );
@@ -177,51 +160,6 @@ const styles = StyleSheet.create({
   scanButton: {
     flex: 1,
     backgroundColor: '#FF9800',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    padding: 24,
-    borderRadius: 12,
-    elevation: 4,
-    maxHeight: Dimensions.get('window').height * 0.8, // Limit modal height
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  modalScrollContainer: {
-    flexGrow: 1,
-  },
-  modalTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  closeIcon: {
-    margin: 0,
-  },
-  modalInfoContainer: {
-    backgroundColor: '#F0F7FF',
-    padding: 16,
-    borderRadius: 8,
-    marginBottom: 20,
-  },
-  modalInfoText: {
-    fontSize: 16,
-    color: '#333333',
-    marginBottom: 8,
-  },
-  modalInput: {
-    marginBottom: 16,
-  },
-  modalSubmitButton: {
-    backgroundColor: '#1976D2',
   },
 });
 
